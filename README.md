@@ -1,6 +1,8 @@
 # AGRNU
 
 [![tests](https://github.com/Sandipan16091988/agrnu/actions/workflows/tests.yml/badge.svg)](https://github.com/Sandipan16091988/agrnu/actions/workflows/tests.yml)
+[![PyPI](https://img.shields.io/pypi/v/agrnu)](https://pypi.org/project/agrnu/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25840190.svg)](https://doi.org/10.5281/zenodo.25840190)
 
 AGRNU is a learnable activation function for PyTorch with seven parameters per unit. Each unit
 learns its own curve shape during training, so a network's activations can be read afterwards as a
@@ -132,6 +134,9 @@ If you use AGRNU, please cite the paper:
 
 > Sandipan Datta (2026). *Computational Morphology: Learned Activation Shapes Record How a Network
 > Was Trained.* Preprint, Zenodo. https://doi.org/10.5281/zenodo.25568446
+
+To cite this package itself, use its Zenodo DOI, https://doi.org/10.5281/zenodo.25840190, which
+always points to the latest version (version 0.1.0: https://doi.org/10.5281/zenodo.25840191).
 
 `CITATION.cff` has the details. The paper's code and run records are on Zenodo:
 https://doi.org/10.5281/zenodo.25557837 (code) and https://doi.org/10.5281/zenodo.25557987 (runs).
