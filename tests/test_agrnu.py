@@ -141,8 +141,18 @@ def test_state_dict_roundtrip():
     assert torch.equal(a(x), b(x))
 
 
+def _cpu_has_softplus(dtype):
+    try:
+        torch.nn.functional.softplus(torch.zeros(1, dtype=dtype))
+        return True
+    except RuntimeError:  # e.g. float16 on CPU in PyTorch 2.0
+        return False
+
+
 @pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float64])
 def test_dtypes(dtype):
+    if not _cpu_has_softplus(dtype):
+        pytest.skip(f"this PyTorch build has no CPU softplus for {dtype}")
     m = AGRNU(8).to(dtype)
     y = m(torch.randn(2, 8, dtype=dtype))
     assert y.dtype == dtype and torch.isfinite(y).all()
