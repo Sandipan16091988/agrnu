@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use AGRNU, please cite the paper."
+title: "agrnu: the AGRNU activation for PyTorch"
+type: software
+authors:
+  - family-names: Datta
+    given-names: Sandipan
+    affiliation: "Independent researcher"
+version: 0.1.0
+date-released: 2026-12-31
+repository-code: "https://github.com/Sandipan16091988/agrnu"
+license: MIT
+keywords:
+  - learnable activation functions
+  - AGRNU
+  - PyTorch
+preferred-citation:
+  type: article
+  title: "Computational Morphology: Learned Activation Shapes Record How a Network Was Trained"
+  authors:
+    - family-names: Datta
+      given-names: Sandipan
+      affiliation: "Independent researcher"
+  year: 2026
+  doi: 10.5281/zenodo.25568446
+  url: "https://doi.org/10.5281/zenodo.25568446"
+  notes: "Preprint, Zenodo"
