@@ -1,11 +1,11 @@
 import subprocess
 import sys
 
-import numpy as np
 import pytest
 
-jax = pytest.importorskip("jax")
+jax = pytest.importorskip("jax")  # before numpy: JAX brings numpy, a PyTorch-only install may not have it
 import jax.numpy as jnp  # noqa: E402
+import numpy as np  # noqa: E402
 
 import agrnu.jax as aj  # noqa: E402
 
