@@ -18,3 +18,7 @@ release and gives it a DOI.
 
 On PyPI, project `agrnu` → **Manage** → **Publishing** → add a GitHub publisher:
 owner `Sandipan16091988`, repository `agrnu`, workflow `publish.yml`, environment `pypi`.
+
+To check the setup at any time without releasing anything: Actions tab → **publish** → **Run
+workflow**. It builds and tests, then asks PyPI for an upload token the way a release would and
+throws it away unused. The job "Check that PyPI trusts this workflow" passes if the setup is right.
