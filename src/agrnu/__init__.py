@@ -7,6 +7,8 @@ PyTorch (the names below):
     >>> act(torch.randn(4, 128)).shape
     torch.Size([4, 128])
 
+Feed-forward blocks: ``agrnu.AGRNUGLU`` (SwiGLU with AGRNU on the gate) and ``agrnu.SwiGLU``.
+
 Fused GPU kernels: ``agrnu.triton.FusedAGRNU`` (needs Triton).
 
 JAX: ``agrnu.jax`` (functions), ``agrnu.jax.linen`` and ``agrnu.jax.nnx`` (Flax modules).
@@ -16,7 +18,7 @@ does not load it.
 """
 import importlib
 
-__version__ = "0.2.0"
+__version__ = "0.3.0.dev0"
 
 _TORCH_NAMES = {
     "AGRNU": "module",
@@ -28,11 +30,14 @@ _TORCH_NAMES = {
     "split_parameters": "utils",
     "param_groups": "utils",
     "get_shapes": "utils",
+    "AGRNUGLU": "glu",
+    "SwiGLU": "glu",
+    "glu_hidden": "glu",
 }
-_SUBMODULES = {"functional", "module", "utils", "jax", "triton"}
+_SUBMODULES = {"functional", "module", "utils", "glu", "jax", "triton"}
 
-__all__ = ["AGRNU", "agrnu_fn", "rms_norm", "PARAM_NAMES", "DEFAULT_INIT", "agrnu_modules",
-           "split_parameters", "param_groups", "get_shapes", "__version__"]
+__all__ = ["AGRNU", "AGRNUGLU", "SwiGLU", "glu_hidden", "agrnu_fn", "rms_norm", "PARAM_NAMES", "DEFAULT_INIT",
+           "agrnu_modules", "split_parameters", "param_groups", "get_shapes", "__version__"]
 
 
 def __getattr__(name):

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agrnu"
-version = "0.2.0"
+version = "0.3.0.dev0"
 description = "AGRNU: a learnable activation function with seven parameters per unit, for PyTorch and JAX, with fused Triton GPU kernels"
 readme = "README.md"
 license = "MIT"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- `AGRNUGLU`: a SwiGLU-style feed-forward block with AGRNU on the gate branch
+  (`W_out(AGRNU(x W_gate) * (x W_up))`), with a `fused=True` option for the Triton kernels, and
+  `SwiGLU` with the same layout for like-for-like baselines; `glu_hidden` gives the usual 8/3 width.
+
 ## 0.2.0 (2027-01-02)
 
 - JAX version: `agrnu.jax` (functions, needs only JAX), `agrnu.jax.linen` and `agrnu.jax.nnx` (Flax

@@ -55,6 +55,28 @@ cnn = nn.Sequential(
 | `frozen` | keep the parameters at their initial values (the paper's frozen-at-init control). |
 | `init` | override initial values, e.g. `init={"gain": 0.5}`. |
 
+### AGRNU-GLU: a SwiGLU-style feed-forward block
+
+`AGRNUGLU` is SwiGLU with AGRNU in place of Swish on the gate branch, so each hidden unit's gate
+learns its own curve:
+
+```
+SwiGLU(x)   = W_out( Swish(x W_gate) * (x W_up) )
+AGRNUGLU(x) = W_out( AGRNU(x W_gate) * (x W_up) )
+```
+
+```python
+from agrnu import AGRNUGLU, SwiGLU
+
+ffn = AGRNUGLU(512)              # hidden width 8/3 x 512 rounded up to 1408, as for SwiGLU
+ffn = AGRNUGLU(512, hidden=1152, fused=True)   # fused Triton kernels for the gate's AGRNU
+baseline = SwiGLU(512, hidden=1152)            # same layout and names, for like-for-like comparisons
+```
+
+The gate and up projections are one matrix multiply (`w_in`), then `w_out`; AGRNU adds seven
+parameters per hidden unit (0.2% of the block at width 512). Extra keyword arguments go to the gate's
+AGRNU, e.g. `frozen=True`.
+
 ### A separate learning rate for the shape parameters
 
 The paper trained AGRNU's parameters with their own learning rate (Adam, cosine decay from 1.5e-3
