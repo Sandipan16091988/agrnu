@@ -3,8 +3,9 @@ name: publish
 # Publishing a GitHub release builds agrnu, tests it, and uploads it to PyPI with Trusted Publishing:
 # PyPI trusts this workflow file, so no API token is stored anywhere. (Zenodo archives the same release.)
 #
-# "Run workflow" on the Actions tab (workflow_dispatch) builds and tests only, to check the workflow;
-# it never uploads.
+# "Run workflow" on the Actions tab (workflow_dispatch) never uploads. It builds and tests, and checks
+# that PyPI trusts this workflow: it asks PyPI for an upload token the way a release would, reports
+# whether PyPI agreed, and throws the token away unused and unprinted.
 
 on:
   release:
@@ -62,3 +63,27 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  check-pypi:
+    name: Check that PyPI trusts this workflow (no upload)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Ask PyPI for an upload token, then discard it
+        run: |
+          oidc=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=pypi" | python3 -c "import sys, json; print(json.load(sys.stdin)['value'])")
+          echo "::add-mask::$oidc"
+          printf '{"token": "%s"}' "$oidc" | curl -sS -X POST --data-binary @- https://pypi.org/_/oidc/mint-token | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          if d.get("token"):
+              print("PyPI accepted this workflow and issued an upload token (discarded, not printed).")
+          else:
+              print("PyPI refused:", json.dumps({k: v for k, v in d.items() if k != "token"}))
+              sys.exit(1)
+          '
