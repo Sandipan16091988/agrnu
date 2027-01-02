@@ -9,6 +9,11 @@
 - Benchmarks: `benchmarks/benchmark_jax.py`, and a `--mlp` mode in both benchmark scripts that times
   a transformer-style MLP block.
 - New optional extra: `pip install "agrnu[jax]"`.
+- Fused Triton GPU kernels: `agrnu.triton.FusedAGRNU`, a drop-in for `AGRNU` with the same parameters.
+  One forward pass; one backward pass for the input gradient and all seven parameter gradients.
+  Matches the eager version to float32 rounding; tested in Triton's CPU interpreter.
+- ONNX export tested: both PyTorch exporters, checked in ONNX Runtime.
+- `benchmarks/gpu_benchmark.ipynb`: a Colab notebook that checks the kernels on a GPU and times them.
 
 ## 0.1.0 (2026-12-31)
 

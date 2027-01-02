@@ -4,7 +4,8 @@
 [![PyPI](https://img.shields.io/pypi/v/agrnu)](https://pypi.org/project/agrnu/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25840190.svg)](https://doi.org/10.5281/zenodo.25840190)
 
-AGRNU is a learnable activation function for PyTorch and JAX with seven parameters per unit. Each unit
+AGRNU is a learnable activation function for PyTorch and JAX with seven parameters per unit, with
+fused Triton kernels for GPUs and ONNX export. Each unit
 learns its own curve shape during training, so a network's activations can be read afterwards as a
 record of how it was trained (the *shape census* of the paper below).
 
@@ -119,6 +120,42 @@ params = aj.from_torch(model.state_dict(), prefix="1.")   # the AGRNU at model[1
 If `import flax` fails with JAX 0.12, install `jax<0.12` for now: Flax 0.12.12 uses a private JAX
 function that JAX 0.12 removed.
 
+## Fused GPU kernels (Triton)
+
+`FusedAGRNU` takes the same arguments and has the same parameters as `AGRNU`, so checkpoints load
+into either one. On a GPU it runs AGRNU as two Triton kernels:
+
+- **Forward:** one pass that reads each input once and writes each output once.
+- **Backward:** one pass that computes the input gradient and all seven parameter gradients, summing
+  each unit's parameter gradients inside the kernel.
+
+```python
+from agrnu.triton import FusedAGRNU
+
+act = FusedAGRNU(256).cuda()                                 # instead of AGRNU(256)
+fast = FusedAGRNU(256); fast.load_state_dict(act.state_dict())
+```
+
+It matches the eager `AGRNU`'s outputs and gradients to float32 rounding. The tests check this in
+Triton's CPU interpreter on every push, and on a real GPU in the notebook below. On a CPU,
+`FusedAGRNU` falls back to the eager formula. It needs Triton, which comes with PyTorch's CUDA
+builds on Linux. Triton doesn't run on Windows natively, so use Linux, WSL2 or Colab.
+
+To check it and time it on a GPU, open the notebook in Colab and choose Run all:
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Sandipan16091988/agrnu/blob/main/benchmarks/gpu_benchmark.ipynb)
+
+## ONNX
+
+AGRNU exports with `torch.onnx.export`, with both of PyTorch's exporters. The exported graph uses
+only standard operations (tanh, sigmoid, arithmetic and, for `norm_dim`, a mean and square root), so
+it runs wherever ONNX Runtime does: C++, C#, Java, JavaScript, mobile. In ONNX Runtime it matches
+PyTorch to about 1e-7, at the export's batch size and others:
+
+```python
+torch.onnx.export(model.eval(), (x,), "model.onnx", dynamo=True,
+                  dynamic_shapes=({0: torch.export.Dim("batch")},))
+```
+
 ## The function
 
 For an input `z`, with `u = gamma * z`, `c = softplus(c_raw)`, threshold `t = softplus(tau)` and
@@ -173,11 +210,11 @@ MLP block (1024 → 4096 → 1024, batch 512, gradients for all weights), AGRNU 
 GELU's time, in both PyTorch and JAX.
 
 These are CPU numbers. On a GPU the matrix multiplies are much faster, so the activation's share,
-and AGRNU's overhead, is likely to be larger; a fused GPU kernel is the way to bring it down.
-Measure your own machine with:
+and AGRNU's overhead, is likely to be larger. That is what the fused Triton kernels are for; their
+GPU timings come from the [Colab notebook](https://colab.research.google.com/github/Sandipan16091988/agrnu/blob/main/benchmarks/gpu_benchmark.ipynb). Measure your own machine with:
 
 ```bash
-python benchmarks/benchmark.py              # PyTorch; includes CUDA if a GPU is present
+python benchmarks/benchmark.py              # PyTorch; on a GPU also the fused Triton kernels
 python benchmarks/benchmark_jax.py          # JAX
 python benchmarks/benchmark.py --mlp        # a whole MLP block (same flag for the JAX script)
 ```
@@ -192,6 +229,8 @@ pytest
 The tests check the outputs against values from the paper's code, gradients (`gradcheck`), the
 output bound, dtypes, `torch.compile`, and that a small network trains. With JAX installed, they
 also check the JAX version against the PyTorch one, outputs and gradients, and both Flax modules.
+With Triton installed, they check the fused kernels' outputs and gradients against the eager version
+(in Triton's CPU interpreter if there is no GPU), and with ONNX Runtime installed, the ONNX export.
 
 ## Citing
 

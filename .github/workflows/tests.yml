@@ -14,24 +14,24 @@ jobs:
           - name: oldest PyTorch
             python: "3.11"
             torch: "==2.0.1"
-            jax: ""
-          - name: latest PyTorch
+            extra: ""
+          - name: latest PyTorch + Triton kernels (CPU interpreter) + ONNX
             python: "3.12"
             torch: ""
-            jax: ""
+            extra: "triton onnx onnxruntime onnxscript"
           - name: latest PyTorch, Python 3.13
             python: "3.13"
             torch: ""
-            jax: ""
+            extra: ""
           - name: JAX + Flax (checked against PyTorch)
             python: "3.12"
             torch: ""
             # Flax 0.12.12 does not import with JAX 0.12 (it uses a private JAX function that JAX removed)
-            jax: '"jax<0.12" flax'
+            extra: '"jax<0.12" flax'
           - name: oldest JAX + Flax
             python: "3.12"
             torch: ""
-            jax: '"jax==0.4.35" "jaxlib==0.4.35" "flax==0.10.0"'
+            extra: '"jax==0.4.35" "jaxlib==0.4.35" "flax==0.10.0"'
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5
@@ -42,7 +42,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install "torch${{ matrix.torch }}" --index-url https://download.pytorch.org/whl/cpu
-          if [ -n '${{ matrix.jax }}' ]; then pip install ${{ matrix.jax }}; fi
+          if [ -n '${{ matrix.extra }}' ]; then pip install ${{ matrix.extra }}; fi
           pip install -e ".[test]"
       - name: Test
         run: pytest -q -rs

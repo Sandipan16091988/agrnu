@@ -7,6 +7,8 @@ PyTorch (the names below):
     >>> act(torch.randn(4, 128)).shape
     torch.Size([4, 128])
 
+Fused GPU kernels: ``agrnu.triton.FusedAGRNU`` (needs Triton).
+
 JAX: ``agrnu.jax`` (functions), ``agrnu.jax.linen`` and ``agrnu.jax.nnx`` (Flax modules).
 
 PyTorch is imported only when one of the names below is first used, so ``import agrnu.jax``
@@ -27,7 +29,7 @@ _TORCH_NAMES = {
     "param_groups": "utils",
     "get_shapes": "utils",
 }
-_SUBMODULES = {"functional", "module", "utils", "jax"}
+_SUBMODULES = {"functional", "module", "utils", "jax", "triton"}
 
 __all__ = ["AGRNU", "agrnu_fn", "rms_norm", "PARAM_NAMES", "DEFAULT_INIT", "agrnu_modules",
            "split_parameters", "param_groups", "get_shapes", "__version__"]
