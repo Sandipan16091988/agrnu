@@ -4,6 +4,7 @@
     python benchmarks/benchmark.py --batch 512 --features 2048 --no-compile
     python benchmarks/benchmark.py --mlp      # a transformer-style MLP block instead of the activation alone
     python benchmarks/benchmark.py --device cuda --dtype float16
+    python benchmarks/benchmark.py --forward-only       # inference only
 
 On a GPU with Triton installed, this also times agrnu.triton.FusedAGRNU, the fused kernels.
 """
@@ -22,8 +23,12 @@ except ImportError:  # no Triton
     FusedAGRNU = None
 
 
-def time_fb(module, x, iters, warmup):
+def time_fb(module, x, iters, warmup, forward_only=False):
     def step():
+        if forward_only:
+            with torch.no_grad():
+                module(x)
+            return
         x.grad = None
         module(x).sum().backward()
     for _ in range(warmup):
@@ -40,6 +45,22 @@ def time_fb(module, x, iters, warmup):
     return statistics.median(times) * 1e3
 
 
+def peak_mb(module, x, forward_only=False):
+    """GPU memory that one step allocates on top of what is already there (activations kept for backward, gradients)."""
+    torch.cuda.synchronize()
+    x.grad = None
+    module.zero_grad(set_to_none=True)
+    base = torch.cuda.memory_allocated()
+    torch.cuda.reset_peak_memory_stats()
+    if forward_only:
+        with torch.no_grad():
+            module(x)
+    else:
+        module(x).sum().backward()
+    torch.cuda.synchronize()
+    return (torch.cuda.max_memory_allocated() - base) / 2 ** 20
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--batch", type=int, default=256)
@@ -49,6 +70,7 @@ def main():
     ap.add_argument("--no-compile", action="store_true")
     ap.add_argument("--device", choices=["cpu", "cuda", "all"], default="all")
     ap.add_argument("--dtype", choices=["float32", "float16", "bfloat16"], default="float32")
+    ap.add_argument("--forward-only", action="store_true", help="time inference: the forward pass, without gradients")
     ap.add_argument("--mlp", action="store_true",
                     help="time Linear(features, 4*features) -> activation -> Linear back, with all weights' gradients")
     args = ap.parse_args()
@@ -57,7 +79,7 @@ def main():
     dtype = getattr(torch, args.dtype)
     what = f"MLP block {args.features}->{4 * args.features}->{args.features}" if args.mlp else "activation"
     print(f"torch {torch.__version__}, {torch.get_num_threads()} CPU threads, {what}, input ({args.batch}, {args.features}), "
-          f"{args.dtype}, median of {args.iters} forward+backward passes")
+          f"{args.dtype}, median of {args.iters} {'forward' if args.forward_only else 'forward+backward'} passes")
     for dev in devices:
         x = torch.randn(args.batch, args.features, device=dev, dtype=dtype, requires_grad=True)
         width = 4 * args.features if args.mlp else args.features
@@ -73,9 +95,10 @@ def main():
         name = torch.cuda.get_device_name() if dev == "cuda" else "CPU"
         print(f"\n{dev} ({name}):")
         for name, m in acts.items():
-            ms = time_fb(m, x, args.iters, args.warmup)
+            ms = time_fb(m, x, args.iters, args.warmup, args.forward_only)
             base = base or ms
-            print(f"  {name:24s} {ms:8.3f} ms   {ms / base:5.1f}x GELU")
+            mem = f"   peak {peak_mb(m, x, args.forward_only):7.1f} MB" if dev == "cuda" else ""
+            print(f"  {name:24s} {ms:8.3f} ms   {ms / base:5.1f}x GELU{mem}")
 
 
 if __name__ == "__main__":
