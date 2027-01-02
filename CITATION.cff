@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use AGRNU, please cite the paper."
-title: "agrnu: the AGRNU activation for PyTorch"
+title: "agrnu: the AGRNU activation for PyTorch and JAX"
 type: software
 authors:
   - family-names: Datta
@@ -13,6 +13,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.25840190
     description: "All versions (resolves to the latest)"
+  - type: doi
+    value: 10.5281/zenodo.25888141
+    description: "Version 0.2.0"
   - type: doi
     value: 10.5281/zenodo.25840191
     description: "Version 0.1.0"
