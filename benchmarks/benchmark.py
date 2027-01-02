@@ -2,6 +2,7 @@
 
     python benchmarks/benchmark.py                 # CPU, and CUDA if available
     python benchmarks/benchmark.py --batch 512 --features 2048 --no-compile
+    python benchmarks/benchmark.py --mlp      # a transformer-style MLP block instead of the activation alone
 """
 import argparse
 import statistics
@@ -38,16 +39,22 @@ def main():
     ap.add_argument("--iters", type=int, default=50)
     ap.add_argument("--warmup", type=int, default=10)
     ap.add_argument("--no-compile", action="store_true")
+    ap.add_argument("--mlp", action="store_true",
+                    help="time Linear(features, 4*features) -> activation -> Linear back, with all weights' gradients")
     args = ap.parse_args()
 
     devices = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
-    print(f"torch {torch.__version__}, {torch.get_num_threads()} CPU threads, input ({args.batch}, {args.features}), "
+    what = f"MLP block {args.features}->{4 * args.features}->{args.features}" if args.mlp else "activation"
+    print(f"torch {torch.__version__}, {torch.get_num_threads()} CPU threads, {what}, input ({args.batch}, {args.features}), "
           f"median of {args.iters} forward+backward passes")
     for dev in devices:
         x = torch.randn(args.batch, args.features, device=dev, requires_grad=True)
-        acts = {"GELU": nn.GELU(), "SiLU": nn.SiLU(), "Mish": nn.Mish(), "AGRNU": AGRNU(args.features)}
+        width = 4 * args.features if args.mlp else args.features
+        make = {"GELU": nn.GELU, "SiLU": nn.SiLU, "Mish": nn.Mish, "AGRNU": lambda: AGRNU(width)}
+        wrap = (lambda a: nn.Sequential(nn.Linear(args.features, width), a, nn.Linear(width, args.features))) if args.mlp else (lambda a: a)
+        acts = {k: wrap(f()) for k, f in make.items()}
         if not args.no_compile and hasattr(torch, "compile"):
-            acts["AGRNU (torch.compile)"] = torch.compile(AGRNU(args.features))
+            acts["AGRNU (torch.compile)"] = torch.compile(wrap(AGRNU(width)))
         acts = {k: m.to(dev) for k, m in acts.items()}
         base = None
         print(f"\n{dev}:")

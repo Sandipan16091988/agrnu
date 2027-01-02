@@ -6,8 +6,8 @@ authors:
   - family-names: Datta
     given-names: Sandipan
     affiliation: "Independent researcher"
-version: 0.1.0
-date-released: 2026-12-31
+version: 0.2.0
+date-released: 2027-01-02
 doi: 10.5281/zenodo.25840190
 identifiers:
   - type: doi
@@ -22,6 +22,7 @@ keywords:
   - learnable activation functions
   - AGRNU
   - PyTorch
+  - JAX
 preferred-citation:
   type: article
   title: "Computational Morphology: Learned Activation Shapes Record How a Network Was Trained"

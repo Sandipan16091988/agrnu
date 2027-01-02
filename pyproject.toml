@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agrnu"
-version = "0.1.0"
-description = "AGRNU: a learnable activation function with seven parameters per unit, for PyTorch"
+version = "0.2.0"
+description = "AGRNU: a learnable activation function with seven parameters per unit, for PyTorch and JAX"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Sandipan Datta" }]
 requires-python = ">=3.9"
 dependencies = ["torch>=2.0"]
-keywords = ["pytorch", "activation function", "learnable activation", "AGRNU", "deep learning", "interpretability"]
+keywords = ["pytorch", "jax", "flax", "activation function", "learnable activation", "AGRNU", "deep learning", "interpretability"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -22,6 +22,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+jax = ["jax>=0.4.35", "flax>=0.10"]
 test = ["pytest>=7"]
 
 [project.urls]

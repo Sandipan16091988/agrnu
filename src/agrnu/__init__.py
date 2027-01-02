@@ -1,25 +1,48 @@
 """AGRNU: a learnable activation with seven parameters per unit.
 
+PyTorch (the names below):
+
     >>> import torch, agrnu
     >>> act = agrnu.AGRNU(128)
     >>> act(torch.randn(4, 128)).shape
     torch.Size([4, 128])
+
+JAX: ``agrnu.jax`` (functions), ``agrnu.jax.linen`` and ``agrnu.jax.nnx`` (Flax modules).
+
+PyTorch is imported only when one of the names below is first used, so ``import agrnu.jax``
+does not load it.
 """
-from .functional import agrnu as agrnu_fn, rms_norm
-from .module import AGRNU, DEFAULT_INIT, PARAM_NAMES
-from .utils import agrnu_modules, get_shapes, param_groups, split_parameters
+import importlib
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
-__all__ = [
-    "AGRNU",
-    "agrnu_fn",
-    "rms_norm",
-    "PARAM_NAMES",
-    "DEFAULT_INIT",
-    "agrnu_modules",
-    "split_parameters",
-    "param_groups",
-    "get_shapes",
-    "__version__",
-]
+_TORCH_NAMES = {
+    "AGRNU": "module",
+    "PARAM_NAMES": "module",
+    "DEFAULT_INIT": "module",
+    "agrnu_fn": "functional",
+    "rms_norm": "functional",
+    "agrnu_modules": "utils",
+    "split_parameters": "utils",
+    "param_groups": "utils",
+    "get_shapes": "utils",
+}
+_SUBMODULES = {"functional", "module", "utils", "jax"}
+
+__all__ = ["AGRNU", "agrnu_fn", "rms_norm", "PARAM_NAMES", "DEFAULT_INIT", "agrnu_modules",
+           "split_parameters", "param_groups", "get_shapes", "__version__"]
+
+
+def __getattr__(name):
+    if name in _TORCH_NAMES:
+        mod = importlib.import_module(f".{_TORCH_NAMES[name]}", __name__)
+        value = getattr(mod, "agrnu" if name == "agrnu_fn" else name)
+        globals()[name] = value
+        return value
+    if name in _SUBMODULES:
+        return importlib.import_module(f".{name}", __name__)
+    raise AttributeError(f"module 'agrnu' has no attribute {name!r}")
+
+
+def __dir__():
+    return sorted(set(globals()) | set(_TORCH_NAMES) | _SUBMODULES)
