@@ -262,8 +262,7 @@ If you use AGRNU, please cite the paper:
 > Was Trained.* Preprint, Zenodo. https://doi.org/10.5281/zenodo.25568446
 
 To cite this package itself, use its Zenodo DOI, https://doi.org/10.5281/zenodo.25840190, which
-always points to the latest version. To cite one version: 0.2.0, https://doi.org/10.5281/zenodo.25888141;
-0.1.0, https://doi.org/10.5281/zenodo.25840191.
+always points to the latest version. To cite version 0.2.0 exactly: https://doi.org/10.5281/zenodo.25888141.
 
 `CITATION.cff` has the details. The paper's code and run records are on Zenodo:
 https://doi.org/10.5281/zenodo.25557837 (code) and https://doi.org/10.5281/zenodo.25557987 (runs).
