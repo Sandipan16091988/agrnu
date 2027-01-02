@@ -141,7 +141,9 @@ Triton's CPU interpreter on every push, and on a real GPU in the notebook below.
 `FusedAGRNU` falls back to the eager formula. It needs Triton, which comes with PyTorch's CUDA
 builds on Linux. Triton doesn't run on Windows natively, so use Linux, WSL2 or Colab.
 
-To check it and time it on a GPU, open the notebook in Colab and choose Run all:
+On a Tesla T4 it is the fastest way to run AGRNU alone: for training in float32, 12x faster than
+the eager version and 1.5x faster than `torch.compile` (see [Speed](#speed)). To check and time it on a
+GPU yourself, open the notebook in Colab and choose Run all:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Sandipan16091988/agrnu/blob/main/benchmarks/gpu_benchmark.ipynb)
 
 ## ONNX
@@ -190,33 +192,53 @@ SeqNet, CNN, transformer and TCN load their checkpoints with `strict=True` and g
 ## Speed
 
 AGRNU does more work than a fixed activation: three tanh and a sigmoid per element, against one
-erf for GELU, plus gradients for its own parameters. Timed on a 2-thread cloud CPU (PyTorch 2.16,
-JAX 0.11.2), forward plus backward, median of 30 passes. This machine is shared, so the numbers vary
-by about 20% between runs.
+erf for GELU, plus gradients for its own parameters. How much that costs depends a lot on how it
+is run.
 
-**The activation alone**, as a multiple of GELU's time in the same framework:
+### On a GPU (Tesla T4)
 
-| Input | PyTorch | PyTorch, `torch.compile` | JAX (`jit`) |
+From the [Colab notebook](https://colab.research.google.com/github/Sandipan16091988/agrnu/blob/main/benchmarks/gpu_benchmark.ipynb) (PyTorch 2.14, Triton 3.8, JAX 0.11), as a multiple of GELU's
+time; median of 50 passes. The full output is in
+[`benchmarks/results/T4_tuned_kernels_2027-01-02.md`](benchmarks/results/T4_tuned_kernels_2027-01-02.md).
+
+| | Eager PyTorch | `torch.compile` | Fused Triton (`FusedAGRNU`) | JAX (`jit`) |
+| --- | --- | --- | --- | --- |
+| Activation alone, (4096, 4096), training, float32 | 19.5x | 2.5x | **1.6x** | 2.8x |
+| Activation alone, (4096, 4096), training, float16 | 15.6x | 3.5x | **2.4x** | |
+| Activation alone, (4096, 4096), inference, float32 | 15.9x | 2.9x | **1.8x** | |
+| MLP block 1024 → 4096 → 1024, batch 4096, training, float32 | 1.5x | **1.0x** | 1.1x | 1.2x |
+| MLP block, training, float16 | 2.4x | 1.2x | **1.1x** | |
+| MLP block, inference, float32 | 1.4x | **1.0x** | **1.0x** | |
+
+Training means forward plus backward with gradients for all weights. On the activation alone in
+float32, the fused kernels take 2.6 ms against 3.9 ms for `torch.compile` and 30 ms eager, and
+eager PyTorch allocates 704 MB per step there, against 128 MB for `torch.compile` and 135 MB for
+the fused kernels. Inside
+a whole MLP block, where the matrix multiplies dominate, the fused kernels and `torch.compile` both
+bring AGRNU to within 0–20% of GELU; the differences between them there are within the run-to-run
+variation, which was up to about 10% between runs.
+
+So on an NVIDIA GPU, use `FusedAGRNU`, or `torch.compile` your model; avoid eager AGRNU for large
+models. These are one GPU's numbers; other GPUs will differ.
+
+### On a CPU
+
+Timed on a 2-thread cloud CPU (PyTorch 2.16, JAX 0.11.2), forward plus backward, median of 30
+passes. This machine is shared, so the numbers vary by about 20% between runs.
+
+| | PyTorch | `torch.compile` | JAX (`jit`) |
 | --- | --- | --- | --- |
-| (256, 1024) | 6.9x | 5.8x | 8.0x |
-| (2048, 4096) | 22x | 17x | 8.8x |
+| Activation alone, (256, 1024) | 6.9x | 5.8x | 8.0x |
+| Activation alone, (2048, 4096) | 22x | 17x | 8.8x |
+| MLP block 1024 → 4096 → 1024, batch 512 | 1.2–1.3x | | 1.2–1.3x |
 
-On the large input, JAX's AGRNU takes 99 ms against PyTorch's 173 ms, because XLA fuses AGRNU's
-chain of operations into one pass over memory, while PyTorch without compilation writes out every
-intermediate result.
-
-**In a model**, the activation's cost is diluted by the matrix multiplies. For a transformer-style
-MLP block (1024 → 4096 → 1024, batch 512, gradients for all weights), AGRNU takes 1.2x to 1.3x
-GELU's time, in both PyTorch and JAX.
-
-These are CPU numbers. On a GPU the matrix multiplies are much faster, so the activation's share,
-and AGRNU's overhead, is likely to be larger. That is what the fused Triton kernels are for; their
-GPU timings come from the [Colab notebook](https://colab.research.google.com/github/Sandipan16091988/agrnu/blob/main/benchmarks/gpu_benchmark.ipynb). Measure your own machine with:
+### Measure your own machine
 
 ```bash
-python benchmarks/benchmark.py              # PyTorch; on a GPU also the fused Triton kernels
-python benchmarks/benchmark_jax.py          # JAX
-python benchmarks/benchmark.py --mlp        # a whole MLP block (same flag for the JAX script)
+python benchmarks/benchmark.py                   # PyTorch; on a GPU also the fused Triton kernels
+python benchmarks/benchmark.py --mlp             # a whole MLP block
+python benchmarks/benchmark.py --forward-only    # inference only
+python benchmarks/benchmark_jax.py               # JAX (also takes --mlp)
 ```
 
 ## Tests

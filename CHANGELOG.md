@@ -14,6 +14,8 @@
   Matches the eager version to float32 rounding; tested in Triton's CPU interpreter.
 - ONNX export tested: both PyTorch exporters, checked in ONNX Runtime.
 - `benchmarks/gpu_benchmark.ipynb`: a Colab notebook that checks the kernels on a GPU and times them.
+  On a Tesla T4 the tuned kernels run the activation alone at 1.6x GELU's time (training, float32),
+  against 2.5x for `torch.compile` and 19.5x eager; results in `benchmarks/results/`.
 
 ## 0.1.0 (2026-12-31)
 
